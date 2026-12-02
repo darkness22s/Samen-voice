@@ -1,0 +1,4 @@
+numpy
+soundfile
+faster-whisper
+# torch is installed separately in the workflow (CPU wheel)

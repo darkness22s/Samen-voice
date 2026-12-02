@@ -1,0 +1,6 @@
+__pycache__/
+checkpoints/
+data/voice_22k.wav
+data/dataset.pt
+samples/*.wav.tmp
+data/*.wav

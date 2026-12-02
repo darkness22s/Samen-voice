@@ -1,0 +1,83 @@
+name: Train Tiny Voca
+
+on:
+  workflow_dispatch:
+    inputs:
+      acoustic_minutes:
+        description: "Wall-clock minutes to train the acoustic model in this run"
+        required: false
+        default: "120"
+      vocoder_minutes:
+        description: "Wall-clock minutes to train the vocoder in this run"
+        required: false
+        default: "120"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tiny-voca-training
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Restore previous checkpoints (resume training)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p checkpoints
+          gh release download latest-model --pattern "*.pt" --dir checkpoints \
+            || echo "No previous checkpoints found; starting fresh."
+
+      - name: Prepare data (convert, transcribe, build dataset)
+        run: python prepare.py
+
+      - name: Train acoustic model (~4.5M parameters)
+        run: python train_acoustic.py --minutes "${{ inputs.acoustic_minutes }}"
+
+      - name: Train vocoder
+        run: python train_vocoder.py --minutes "${{ inputs.vocoder_minutes }}"
+
+      - name: Synthesize a test sentence
+        run: python synthesize.py --text "Hello, this is Tiny Voca." --out samples/hello.wav
+
+      - name: Publish checkpoints and samples to the latest-model release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest-model >/dev/null 2>&1 || gh release create latest-model \
+            --prerelease --title "Tiny Voca latest model" \
+            --notes "Latest checkpoints and samples from the training workflow."
+          files=$(ls checkpoints/*.pt samples/*.wav 2>/dev/null || true)
+          if [ -n "$files" ]; then
+            gh release upload latest-model $files --clobber
+          else
+            echo "Nothing to upload."
+          fi
+
+      - name: Save artifacts (kept 90 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiny-voca-run-${{ github.run_number }}
+          path: |
+            checkpoints/
+            samples/
+            data/transcript.txt
+          if-no-files-found: ignore

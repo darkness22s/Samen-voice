@@ -1,0 +1,22 @@
+turns out, trying to teach a model how the world works is not really trivial. while we have tons and tons of images and text and videos to learn from, our ability to actually
+facilitate this middle part right here is really where the magic is. and over the years, researchers have tried to throw many attempts at this, and one of which is called jeppa, which is
+originally introduced by a scientist, yann lecun. now the actual lineage of jeppa is quite extensive, especially if you start looking into similar ideas in parallel. so
+instead of trying to look at all these different expressions of jeppa over the years, i'll focus on really the core idea why we need jeppa in the first place by walking through the
+major models along the way. now you might look at this training process right here and ask, wait, why can't we just feed a bunch of data for the model to just learn? what's so hard about
+that? if i asked you how many objects there are in this picture, it'll probably take you a few seconds to get to the number . but trying to transfer what we just did looking at this picture but to an
+ai model is really the tricky part. because unlike software programs where we actually directly write code to do image recognition, instead we're dealing with neural networks where you
+have to train the model instead of writing code explicitly. we have to establish first, what exactly are we training for? let's start with what we all already know, which is large language
+models, where we train llms to predict the next token and calculate the loss through cross entropy loss to backpropagate the gradient to optimize the neural network.
+and
+the exact principle applies here as well, where we mask portions of the image and just let the model predict
+what the mask area would have looked like. and the same intuition behind this is that because the neural network will be forced to learn the features of the image to predict
+more accurately, by the time that the model seen millions and millions of images, the model will then be forced to be better at capturing the features that are in the image. and we can
+then use this model for more specific use cases later on. but turns out, even with the simple idea behind making a prediction, you can let the model predict the very pixels
+themselves or let the model just predict the internal representation of the image. in other words, we're letting the model predict the features instead of the raw pixels. another
+thing here is that how you actually go into masking the images also makes a huge difference as well. and out of many methods that are out there, multi block strategy right here with up to
+four
+masked blocks actually turned out to work the best. and ijepa or image based jepa takes this stance in how it trains the model and ijepa emerged as an idea back in
+, where instead of letting the model predict the final pixels as whole and comparing the difference between the two, or even comparing the encoding of images
+to minimize the difference between the two, jepa, on the other hand, or joint embedding predictive architecture, wanted to just let the model learn how to extract features in an
+image by predicting just the masked areas in four blocks to train the model. so realistically, the model will see something like this to make four predictions
+from the context that it's given. now to be fair, even a year and a half ago before image based jepa was first introduced, what's called datavec app.
